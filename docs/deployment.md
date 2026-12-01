@@ -25,9 +25,10 @@ Authentication settings:
 - ACCESS_TOKEN_EXPIRE_MINUTES
 
 Financial data:
-- FINANCIAL_DATA_ENABLED=false by default.
-- Keep it false until backup/restore, retention, deletion, audit, monitoring, incident-response and privacy release controls have passed review.
-- Setting it to true enables authenticated account, transaction, category, budget, goal, analytics and confirmed FNB import routes.
+- The requested private-use configuration sets FINANCIAL_DATA_ENABLED=true to enable authenticated account, transaction, category, budget, goal, analytics and confirmed FNB import routes.
+- Set it to false to lock all persistent finance routes.
+- Code Engine environment values are configured separately from GitHub source and require a deployment update to affect a running service.
+- This private-use configuration does not complete the backup/restore, retention, deletion, audit, monitoring, incident-response and privacy controls required for broader production use.
 
 AI advisor:
 - FINANCIAL_AI_ENABLED=false by default. The AI route also requires FINANCIAL_DATA_ENABLED=true.
