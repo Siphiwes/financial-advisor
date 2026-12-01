@@ -192,7 +192,7 @@
           <div id="import-transactions" class="table-wrap"></div>
           <div id="pdf-preview-notice" class="notice hidden">Review the extracted dates, descriptions and signed amounts before confirming the import. The original statement file is not retained.</div>
           <form id="import-confirm-form" class="confirm-import">
-            <label for="import-account">Import into account</label><select id="import-account" required><option value="">Select matching FNB account</option></select>
+            <label for="import-account">Match statement to account</label><select id="import-account" required><option value="">Select matching FNB account</option></select><p id="import-account-match-message" class="form-message" role="status" aria-live="polite"></p>
             <label class="checkbox-row"><input id="import-consent" type="checkbox" required> I confirm that this is my statement and authorise its transactions to be saved to my account.</label>
             <button id="confirm-import-button" class="button button-primary" type="submit" disabled>Confirm import</button>
             <p id="confirm-import-message" class="form-message" role="status"></p>
