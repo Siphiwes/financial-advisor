@@ -1495,14 +1495,21 @@
         const card = el("article", undefined, "record-card");
         const top = el("div", undefined, "record-card-top");
         const details = el("div");
-        details.append(el("h3", record.exception_type || "Application error"));
+        const isFeatureGate = record.classification === "feature_gate";
+        details.append(el("h3", isFeatureGate ? "Feature disabled" : (record.exception_type || "Application error")));
         details.append(el("p",
           (record.occurred_at || "") + " · HTTP " + record.status_code +
           " · " + record.method + " " + record.path
         ));
-        top.append(details, el("span", record.diagnostic_id || "No reference", "status-pill status-error"));
+        top.append(details, el("span", isFeatureGate ? "Intentional gate" : (record.diagnostic_id || "No reference"),
+          "status-pill " + (isFeatureGate ? "status-warning" : "status-error")));
         card.append(top);
-        card.append(el("p", record.message || "No additional error message.", "muted small"));
+        if (isFeatureGate) {
+          card.append(el("p", record.classification_message || "Financial storage is intentionally disabled until release safeguards are completed.", "notice notice-warning"));
+          card.append(el("p", record.message || "Financial data storage is disabled until release safeguards are completed.", "muted small"));
+        } else {
+          card.append(el("p", record.message || "No additional error message.", "muted small"));
+        }
         const disclosure = el("details");
         const summary = el("summary", "Technical details");
         const stack = el("pre", record.stack_trace || "No stack trace recorded.");
