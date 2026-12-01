@@ -20,14 +20,14 @@ This checklist is the deployment gate for the first complete release. A feature 
 - Security response headers and no-store caching for private API responses.
 - CI checks for JavaScript syntax, strict Ruff linting and pytest.
 
-## Default feature switches
+## Feature switches
 
-Keep both switches disabled until all release gates below pass:
+The requested private-use configuration enables finance storage and keeps AI disabled:
 
-- FINANCIAL_DATA_ENABLED=false
+- FINANCIAL_DATA_ENABLED=true
 - FINANCIAL_AI_ENABLED=false
 
-The AI switch also depends on the financial data switch. The FNB preview and authentication routes can be used while persistent financial data remains disabled.
+This owner-authorized private-use setting does not mark the remaining safeguards below as complete or approve broader production use. The AI switch also depends on the financial data switch.
 
 ## External IBM configuration required before the one-time deployment
 
