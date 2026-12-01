@@ -158,3 +158,30 @@ def test_invalid_database_name_is_rejected() -> None:
     client = make_client(lambda request: httpx.Response(200, json={}))
     with pytest.raises(ValueError, match="database name"):
         client.get_database_information(db="../other-db")
+
+def test_database_backend_selects_local_couchdb(monkeypatch) -> None:
+    from app.database.cloudant import get_cloudant_client, get_database_name
+    from app.database.couchdb import get_couchdb_client
+
+    monkeypatch.setenv("DATABASE_BACKEND", "couchdb")
+    monkeypatch.setenv("COUCHDB_URL", "http://127.0.0.1:5984")
+    monkeypatch.setenv("COUCHDB_USERNAME", "admin")
+    monkeypatch.setenv("COUCHDB_PASSWORD", "local-test-password")
+    monkeypatch.setenv("COUCHDB_DATABASE", "finance-advisor-db")
+    get_couchdb_client.cache_clear()
+
+    client = get_cloudant_client()
+    try:
+        assert isinstance(client, CouchDBClient)
+        assert get_database_name() == "finance-advisor-db"
+    finally:
+        client.close()
+        get_couchdb_client.cache_clear()
+
+
+def test_unknown_database_backend_is_rejected(monkeypatch) -> None:
+    from app.database.cloudant import CloudantConfigurationError, get_database_backend
+
+    monkeypatch.setenv("DATABASE_BACKEND", "unsupported")
+    with pytest.raises(CloudantConfigurationError, match="DATABASE_BACKEND"):
+        get_database_backend()
