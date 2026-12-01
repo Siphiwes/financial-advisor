@@ -11,6 +11,7 @@
     debtSummary: null,
     selectedFile: null,
     importPreview: null,
+    importInProgress: false,
     selectedTransactionIds: new Set(),
     visibleTransactions: [],
   };
@@ -197,9 +198,15 @@
       value: item.id,
       label: item.display_name + " · •••• " + item.account_last_four,
     }));
+    const fnbAccounts = state.accounts.filter((item) =>
+      item.is_active && String(item.institution || "").toUpperCase() === "FNB"
+    ).map((item) => ({
+      value: item.id,
+      label: item.display_name + " · •••• " + item.account_last_four,
+    }));
     setOptions($("transaction-account"), accounts, "Select account");
     setOptions($("transaction-account-filter"), accounts, "All accounts");
-    setOptions($("import-account"), accounts, "Select matching FNB account");
+    setOptions($("import-account"), fnbAccounts, "Select matching FNB account");
     const categories = state.categories.filter((item) => item.is_active);
     setOptions($("transaction-category"), categories.map((item) => ({
       value: item.name,
@@ -212,13 +219,37 @@
   }
 
   function updateImportConfirmState() {
-    const accountSelected = Boolean($("import-account").value);
+    const accountId = $("import-account").value;
+    const selectedAccount = state.accounts.find((account) => account.id === accountId);
+    const statementLastFour = state.importPreview && state.importPreview.account_last_four;
+    const accountMatches = Boolean(
+      selectedAccount && statementLastFour &&
+      String(selectedAccount.account_last_four || "") === String(statementLastFour)
+    );
+    const matchMessage = $("import-account-match-message");
+    if (!state.importPreview) {
+      matchMessage.textContent = "";
+      matchMessage.className = "form-message";
+    } else if (!statementLastFour) {
+      matchMessage.textContent = "The statement account digits could not be read. This statement cannot be safely matched for import.";
+      matchMessage.className = "form-message error";
+    } else if (selectedAccount && !accountMatches) {
+      matchMessage.textContent = "This FNB account does not match the statement ending in " + statementLastFour + ".";
+      matchMessage.className = "form-message error";
+    } else if (!selectedAccount) {
+      matchMessage.textContent = "Select the FNB account ending in " + statementLastFour + " to continue.";
+      matchMessage.className = "form-message";
+    } else {
+      matchMessage.textContent = "The selected FNB account matches the statement ending in " + statementLastFour + ".";
+      matchMessage.className = "form-message success";
+    }
     const consentGiven = $("import-consent").checked;
     $("confirm-import-button").disabled = !(
       state.financeEnabled &&
+      !state.importInProgress &&
       state.selectedFile &&
       state.importPreview &&
-      accountSelected &&
+      accountMatches &&
       consentGiven
     );
   }
@@ -985,11 +1016,10 @@
     ];
     if (state.loadingFinanceData) return;
     state.loadingFinanceData = true;
-    const results = [];
-    for (const path of paths) {
-      try { results.push({status:"fulfilled",value:await api(path)}); }
-      catch (reason) { results.push({status:"rejected",reason}); }
-    }
+    const results = await Promise.all(paths.map(async (path) => {
+      try { return {status:"fulfilled",value:await api(path)}; }
+      catch (reason) { return {status:"rejected",reason}; }
+    }));
     const value = (index, fallback) =>
       results[index].status === "fulfilled" ? results[index].value : fallback;
     const failed = results
@@ -1306,7 +1336,13 @@
       message("import-message", "Select an FNB PDF or CSV statement.", "error"); return;
     }
     state.selectedFile = file;
+    state.importPreview = null;
+    $("import-preview").classList.add("hidden");
+    $("import-confirm-form").reset();
+    updateImportConfirmState();
     const form = new FormData(); form.append("file", file);
+    const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
     message("import-message", "Reading statement...");
     try {
       const previewPath = extension === "pdf" ? "/imports/fnb/pdf/preview" : "/imports/fnb/csv/preview";
@@ -1314,13 +1350,19 @@
       renderImportPreview(preview);
       message("import-message", "Preview ready. No transactions have been saved.", "success");
     } catch (error) {
+      state.selectedFile = null;
+      state.importPreview = null;
+      $("import-preview").classList.add("hidden");
+      updateImportConfirmState();
       message("import-message", error.message, "error");
+    } finally {
+      submitButton.disabled = false;
     }
   });
 
   $("import-confirm-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!state.selectedFile || !state.importPreview) return;
+    if (!state.selectedFile || !state.importPreview || state.importInProgress) return;
     if (!$("import-consent").checked) {
       message("confirm-import-message", "Explicit confirmation is required.", "error"); return;
     }
@@ -1328,23 +1370,32 @@
     form.append("account_id", $("import-account").value);
     form.append("consent", "true");
     form.append("file", state.selectedFile);
-    message("confirm-import-message", "Importing transactions...");
-    const importProgressTimer = window.setInterval(async () => {
-      try { renderImportHistory(await api("/imports")); } catch (_) {}
-    }, 1000);
+    state.importInProgress = true;
+    updateImportConfirmState();
+    message("confirm-import-message", "Importing transactions. Keep this page open until it finishes.");
     try {
       const extension = state.selectedFile.name.toLowerCase().split(".").pop();
       const confirmPath = extension === "pdf" ? "/imports/fnb/pdf/confirm" : "/imports/fnb/csv/confirm";
       const result = await api(confirmPath, { method: "POST", body: form });
-      window.clearInterval(importProgressTimer);
       message("confirm-import-message",
         result.message + " Imported: " + result.imported_count + ". Duplicates: " + result.duplicate_count,
         "success");
+      state.selectedFile = null;
+      state.importPreview = null;
+      $("import-preview").classList.add("hidden");
+      $("import-confirm-form").reset();
+      $("fnb-file").value = "";
       await loadFinanceData();
     } catch (error) {
-      window.clearInterval(importProgressTimer);
       message("confirm-import-message", error.message, "error");
-      try { renderImportHistory(await api("/imports")); } catch (_) {}
+      try {
+        renderImportHistory(await api("/imports"));
+      } catch (historyError) {
+        message("import-message", "The import failed and import history could not be refreshed: " + historyError.message, "error");
+      }
+    } finally {
+      state.importInProgress = false;
+      updateImportConfirmState();
     }
   });
 
