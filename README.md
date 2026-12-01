@@ -67,9 +67,10 @@ The bearer access token is kept in page memory only. It is cleared when the page
 1. Create and activate a Python 3.12 virtual environment.
 2. Install development dependencies with: python -m pip install -r requirements-dev.txt
 3. Copy .env.example to .env and configure only the values needed for the work. Never commit .env.
-4. Keep FINANCIAL_DATA_ENABLED=false and FINANCIAL_AI_ENABLED=false until all release safeguards have passed.
-5. Start the API with: uvicorn main:app --reload --host 127.0.0.1 --port 8080
-6. Open http://127.0.0.1:8080/app for the web workspace and http://127.0.0.1:8080/docs for the API documentation.
+4. For local Apache CouchDB, set DATABASE_BACKEND=couchdb and configure the COUCHDB_* values in .env. The IBM Cloud deployment continues to use DATABASE_BACKEND=cloudant. See [Local CouchDB setup](docs/local-couchdb.md).
+5. Keep FINANCIAL_DATA_ENABLED=false and FINANCIAL_AI_ENABLED=false until all release safeguards have passed.
+6. Start the API with: uvicorn main:app --reload --host 127.0.0.1 --port 8080
+7. Open http://127.0.0.1:8080/app for the web workspace and http://127.0.0.1:8080/docs for the API documentation.
 
 ## Finance API
 
