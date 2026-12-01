@@ -70,7 +70,7 @@ def test_document_crud_uses_couchdb_http_methods_and_revision() -> None:
     assert updated["rev"] == "2-b"
     assert deleted["ok"] is True
     assert [call[0] for call in calls] == ["POST", "GET", "PUT", "DELETE"]
-    assert calls[1][1].endswith("/doc:1")
+    assert calls[1][1].endswith("/doc%3A1")
     assert calls[2][2]["value"] == "updated"
 
 
