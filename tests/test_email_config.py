@@ -10,7 +10,11 @@ def test_https_public_url_is_allowed_in_production(monkeypatch) -> None:
         "APP_ENV": "production",
         "APP_PUBLIC_URL": "https://finance.example.com",
     }
-    monkeypatch.setattr(email, "get_setting", lambda name, default=None: settings.get(name, default))
+    monkeypatch.setattr(
+        email,
+        "get_setting",
+        lambda name, default=None: settings.get(name, default),
+    )
 
     assert email.get_account_action_base_url() == "https://finance.example.com"
 
