@@ -18,10 +18,11 @@
   const $ = (id) => document.getElementById(id);
 
   class ApiError extends Error {
-    constructor(status, detail, diagnostic) {
+    constructor(status, detail, diagnostic, responseDetail) {
       super(detail || "The request could not be completed.");
       this.status = status;
       this.diagnostic = diagnostic || null;
+      this.responseDetail = responseDetail || null;
     }
   }
 
@@ -102,7 +103,7 @@
         messageText = "Problem found on Server connection. Issue caused by API " +
           (settings.method || "GET") + " " + path + ". " + messageText;
       }
-      throw new ApiError(response.status, messageText, diagnostic);
+      throw new ApiError(response.status, messageText, diagnostic, detail);
     }
     return payload;
   }
@@ -1044,7 +1045,9 @@
       result.status === "rejected" &&
       result.reason instanceof ApiError &&
       result.reason.status === 503 &&
-      /financial data storage is disabled/i.test(result.reason.message);
+      /financial data storage is disabled/i.test(
+        result.reason.responseDetail || result.reason.message
+      );
     const gateDisabled = results.some(isFinancialGateError);
     const failed = results
       .map((result, index) =>
