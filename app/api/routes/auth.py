@@ -41,6 +41,7 @@ from app.database.users import (
 from app.integrations.email import (
     EmailConfigurationError,
     EmailDeliveryError,
+    get_account_action_base_url,
     send_account_email,
 )
 from app.schemas.auth import (
@@ -181,9 +182,7 @@ def register(
             client, database, email=user_document["email"],
             user_id=user_document["user_id"], action="verify_email", expires_minutes=60,
         )
-        public_url = (get_setting("APP_PUBLIC_URL") or "").rstrip("/")
-        if not public_url.startswith("https://"):
-            raise EmailConfigurationError("APP_PUBLIC_URL must be an HTTPS URL.")
+        public_url = get_account_action_base_url()
         link = f"{public_url}/app#verify_token={token}"
         send_account_email(
             recipient=user_document["email"],
@@ -411,9 +410,7 @@ def resend_verification(payload: PasswordResetRequest) -> AuthenticationActionRe
         user = get_user_by_email(client, database, str(payload.email))
         if user and user.get("is_active") is True and user.get("email_verified") is not True:
             token = issue_account_action_token(client, database, email=user["email"], user_id=user["user_id"], action="verify_email", expires_minutes=60)  # noqa: E501
-            public_url = (get_setting("APP_PUBLIC_URL") or "").rstrip("/")
-            if not public_url.startswith("https://"):
-                raise EmailConfigurationError("APP_PUBLIC_URL must be an HTTPS URL.")
+            public_url = get_account_action_base_url()
             link = f"{public_url}/app#verify_token={token}"
             send_account_email(recipient=user["email"], subject="Verify your Financial Advisor email", text_body=f"Verify your email within 60 minutes: {link}", html_body=f'<p><a href="{link}">Verify email address</a></p><p>This link expires in 60 minutes.</p>')  # noqa: E501
     except (EmailConfigurationError, EmailDeliveryError) as exc:
@@ -435,9 +432,7 @@ def request_password_reset(payload: PasswordResetRequest) -> AuthenticationActio
         user = get_user_by_email(client, database, str(payload.email))
         if user and user.get("is_active") is True:
             token = issue_account_action_token(client, database, email=user["email"], user_id=user["user_id"], action="password_reset", expires_minutes=30)  # noqa: E501
-            public_url = (get_setting("APP_PUBLIC_URL") or "").rstrip("/")
-            if not public_url.startswith("https://"):
-                raise EmailConfigurationError("APP_PUBLIC_URL must be an HTTPS URL.")
+            public_url = get_account_action_base_url()
             link = f"{public_url}/app#reset_token={token}"
             send_account_email(recipient=user["email"], subject="Reset your Financial Advisor password", text_body=f"Reset your password within 30 minutes: {link}", html_body=f'<p>Reset your password using the link below. It expires in 30 minutes.</p><p><a href="{link}">Reset password</a></p><p>If you did not request this, ignore this message.</p>')  # noqa: E501
     except (EmailConfigurationError, EmailDeliveryError) as exc:
