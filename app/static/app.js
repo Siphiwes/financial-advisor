@@ -244,6 +244,8 @@
       matchMessage.className = "form-message success";
     }
     const consentGiven = $("import-consent").checked;
+    $("fnb-file").disabled = state.importInProgress;
+    $("import-form").querySelector('button[type="submit"]').disabled = state.importInProgress;
     $("confirm-import-button").disabled = !(
       state.financeEnabled &&
       !state.importInProgress &&
@@ -253,6 +255,16 @@
       consentGiven
     );
   }
+
+  $("fnb-file").addEventListener("change", () => {
+    if (state.importInProgress) return;
+    state.selectedFile = null;
+    state.importPreview = null;
+    $("import-preview").classList.add("hidden");
+    $("import-confirm-form").reset();
+    message("confirm-import-message", "");
+    updateImportConfirmState();
+  });
 
   $("import-account").addEventListener("change", updateImportConfirmState);
   $("import-consent").addEventListener("change", updateImportConfirmState);
@@ -1016,10 +1028,11 @@
     ];
     if (state.loadingFinanceData) return;
     state.loadingFinanceData = true;
-    const results = await Promise.all(paths.map(async (path) => {
-      try { return {status:"fulfilled",value:await api(path)}; }
-      catch (reason) { return {status:"rejected",reason}; }
-    }));
+    const results = [];
+    for (const path of paths) {
+      try { results.push({status:"fulfilled",value:await api(path)}); }
+      catch (reason) { results.push({status:"rejected",reason}); }
+    }
     const value = (index, fallback) =>
       results[index].status === "fulfilled" ? results[index].value : fallback;
     const failed = results
