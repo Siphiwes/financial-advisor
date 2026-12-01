@@ -33,7 +33,7 @@ An AI-powered personal finance application for South African users. It is design
 - Confirmed FNB statement import and import history.
 - watsonx.ai advisor chat and transaction category suggestions.
 
-Persistent finance routes require FINANCIAL_DATA_ENABLED=true. AI routes additionally require FINANCIAL_AI_ENABLED=true and valid watsonx.ai settings. Both flags default to false. Keep them disabled until the release safeguards are complete.
+Persistent finance routes require FINANCIAL_DATA_ENABLED=true. The requested private-use configuration enables these routes and keeps FINANCIAL_AI_ENABLED=false. AI routes also require valid watsonx.ai settings and remain disabled. Production release safeguards remain tracked in docs/release-readiness.md.
 
 **Still to complete before broader production use**
 - MFA for this application and distributed rate limiting.
@@ -68,7 +68,7 @@ The bearer access token is kept in page memory only. It is cleared when the page
 2. Install development dependencies with: python -m pip install -r requirements-dev.txt
 3. Copy .env.example to .env and configure only the values needed for the work. Never commit .env.
 4. For local Apache CouchDB, set DATABASE_BACKEND=couchdb and configure the COUCHDB_* values in .env. The IBM Cloud deployment continues to use DATABASE_BACKEND=cloudant. See [Local CouchDB setup](docs/local-couchdb.md).
-5. Keep FINANCIAL_DATA_ENABLED=false and FINANCIAL_AI_ENABLED=false until all release safeguards have passed.
+5. For the requested private non-AI setup, use FINANCIAL_DATA_ENABLED=true and FINANCIAL_AI_ENABLED=false. The running Code Engine service has separate environment values; see docs/deployment.md.
 6. Start the API with: uvicorn main:app --reload --host 127.0.0.1 --port 8080
 7. Open http://127.0.0.1:8080/app for the web workspace and http://127.0.0.1:8080/docs for the API documentation.
 
