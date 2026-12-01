@@ -58,6 +58,16 @@
     node.classList.toggle("notice-warning", Boolean(warning));
   }
 
+  function lockButton(button) {
+    if (!button || button.disabled) return null;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    return () => {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    };
+  }
+
   async function api(path, options) {
     const settings = options || {};
     const headers = new Headers(settings.headers || {});
@@ -268,11 +278,25 @@
       if (field.min !== undefined) control.min = String(field.min);
       if (field.max !== undefined) control.max = String(field.max);
       if (field.step !== undefined) control.step = String(field.step);
+      if (field.minLength !== undefined) control.minLength = field.minLength;
       if (field.maxLength !== undefined) control.maxLength = field.maxLength;
       if (field.pattern) control.pattern = field.pattern;
+      if (field.autocomplete) control.autocomplete = field.autocomplete;
+      if (field.placeholder) control.placeholder = field.placeholder;
       wrapper.append(label, control);
       content.append(wrapper);
       controls[field.name] = control;
+    });
+    fields.filter((field) => field.match).forEach((field) => {
+      const control = controls[field.name];
+      const source = controls[field.match];
+      const validateMatch = () => {
+        control.setCustomValidity(
+          control.value && control.value !== source.value ? "Passwords do not match." : ""
+        );
+      };
+      control.addEventListener("input", validateMatch);
+      source.addEventListener("input", validateMatch);
     });
     return new Promise((resolve) => {
       let settled = false;
@@ -1077,7 +1101,11 @@
 
   $("register-panel").addEventListener("submit", async (event) => {
     event.preventDefault();
-    message("register-message", "Creating account...");
+    const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+    const unlock = lockButton(submitButton);
+    if (!unlock) return;
+    const email = $("register-email").value.trim();
+    message("register-message", "Creating your account...");
     try {
       await api("/auth/register", {
         method: "POST",
@@ -1085,25 +1113,40 @@
           "X-Registration-Invite": $("registration-invite").value,
         },
         body: JSON.stringify({
-          email: $("register-email").value.trim(),
+          email,
           password: $("register-password").value,
         }),
       });
-      $("email").value = $("register-email").value.trim();
+      $("email").value = email;
+      $("password").value = "";
       $("register-password").value = "";
       $("registration-invite").value = "";
       $("register-panel").classList.add("hidden");
       $("login-panel").classList.remove("hidden");
-      message("login-message", "Account created. Check your email for the verification link before signing in.", "success");
+      message("login-message", "Account created. Check your email and verify your address before signing in. If the email doesn't arrive, use Resend verification email.", "success");
     } catch (error) {
-      message("register-message", error.message, "error");
+      const emailDeliveryFailed = error.status === 503 &&
+        /account created, but verification email could not be sent/i.test(error.message);
+      if (emailDeliveryFailed) {
+        $("email").value = email;
+        $("password").value = "";
+        $("register-password").value = "";
+        $("register-panel").classList.add("hidden");
+        $("login-panel").classList.remove("hidden");
+        message("login-message", "Your account was created, but the verification email couldn't be sent. Use Resend verification email to try again.", "error");
+      } else {
+        message("register-message", error.message, "error");
+      }
     } finally {
       $("registration-invite").value = "";
+      unlock();
     }
   });
 
   $("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const unlock = lockButton(event.currentTarget.querySelector('button[type="submit"]'));
+    if (!unlock) return;
     message("login-message", "Signing in...");
     try {
       await api("/auth/token", {
@@ -1113,7 +1156,6 @@
           password: $("password").value,
         }),
       });
-      // The access token is held in an HttpOnly cookie, not JavaScript memory.
       state.token = null;
       state.user = await api("/auth/me");
       $("password").value = "";
@@ -1123,6 +1165,8 @@
       state.token = null;
       fetch("/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
       message("login-message", error.message, "error");
+    } finally {
+      unlock();
     }
   });
 
@@ -1133,15 +1177,19 @@
       $("email").focus();
       return;
     }
+    const unlock = lockButton($("resend-verification-button"));
+    if (!unlock) return;
     message("login-message", "Requesting a verification email...");
     try {
       const result = await api("/auth/email/resend", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email }),
       });
       message("login-message", result.message, "success");
     } catch (error) {
       message("login-message", error.message, "error");
+    } finally {
+      unlock();
     }
   });
 
@@ -1152,15 +1200,19 @@
       $("email").focus();
       return;
     }
+    const unlock = lockButton($("forgot-password-button"));
+    if (!unlock) return;
     message("login-message", "Requesting a password reset...");
     try {
       const result = await api("/auth/password/reset/request", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email }),
       });
       message("login-message", result.message, "success");
     } catch (error) {
       message("login-message", error.message, "error");
+    } finally {
+      unlock();
     }
   });
 
@@ -1176,28 +1228,52 @@
           method: "POST",
           body: JSON.stringify({ token: verifyToken }),
         });
-        message("login-message", result.message, "success");
+        $("email").value = $("email").value.trim();
+        message("login-message", result.message + " You can now sign in.", "success");
       } catch (error) {
         message("login-message", error.message, "error");
       }
       return;
     }
-    const password = window.prompt("Enter a new password (at least 12 characters):");
-    if (!password) {
-      message("login-message", "Password reset cancelled.", "error");
-      return;
-    }
-    const confirmation = window.prompt("Confirm the new password:");
-    if (password !== confirmation) {
-      message("login-message", "The passwords do not match.", "error");
+
+    const values = await showAppDialog({
+      title: "Choose a new password",
+      description: "Enter a new password for your account. Use at least 12 characters.",
+      submitLabel: "Reset password",
+      fields: [
+        {
+          name: "new_password",
+          label: "New password",
+          type: "password",
+          autocomplete: "new-password",
+          placeholder: "At least 12 characters",
+          minLength: 12,
+          maxLength: 128,
+          required: true,
+        },
+        {
+          name: "confirm_password",
+          label: "Confirm new password",
+          type: "password",
+          autocomplete: "new-password",
+          placeholder: "Re-enter your new password",
+          minLength: 12,
+          maxLength: 128,
+          match: "new_password",
+          required: true,
+        },
+      ],
+    });
+    if (!values) {
+      message("login-message", "Password reset cancelled. Request another reset link when you're ready.", "error");
       return;
     }
     try {
       const result = await api("/auth/password/reset/confirm", {
         method: "POST",
-        body: JSON.stringify({ token: resetToken, new_password: password }),
+        body: JSON.stringify({ token: resetToken, new_password: values.new_password }),
       });
-      message("login-message", result.message, "success");
+      message("login-message", result.message + " Sign in with your new password.", "success");
     } catch (error) {
       message("login-message", error.message, "error");
     }
