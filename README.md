@@ -33,7 +33,7 @@ An AI-powered personal finance application for South African users. It is design
 - Confirmed FNB statement import and import history.
 - watsonx.ai advisor chat and transaction category suggestions.
 
-Persistent finance routes require FINANCIAL_DATA_ENABLED=true. AI routes additionally require FINANCIAL_AI_ENABLED=true and valid watsonx.ai settings. Both flags default to false. Keep them disabled until the release safeguards are complete.
+Persistent finance routes require FINANCIAL_DATA_ENABLED=true. The requested private-use configuration enables these routes and keeps FINANCIAL_AI_ENABLED=false. AI routes also require valid watsonx.ai settings and remain disabled. Production release safeguards remain tracked in docs/release-readiness.md.
 
 **Still to complete before broader production use**
 - MFA for this application and distributed rate limiting.
