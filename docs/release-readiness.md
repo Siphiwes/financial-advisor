@@ -50,7 +50,7 @@ Cloudant account data is not yet protected by a configured, tested backup-and-re
 - Test the restore procedure together with the user-deletion policy. A deleted account must not be unintentionally reintroduced by a later restore.
 - Document recovery point and recovery time objectives, owners and escalation steps.
 
-Do not set FINANCIAL_DATA_ENABLED=true until the backup and restore process has been executed successfully, not merely configured.
+The owner has explicitly requested FINANCIAL_DATA_ENABLED=true for this private, non-AI workflow before the backup and restore process is complete. This is not release sign-off; the verified backup and restore process remains required before broader production use.
 
 ### watsonx.ai
 
