@@ -38,7 +38,7 @@ def test_document_crud_uses_couchdb_http_methods_and_revision() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else {}
-        calls.append((request.method, request.url.path, body))
+        calls.append((request.method, request.url.raw_path.decode(), body))
         if request.method == "POST":
             return httpx.Response(201, json={"ok": True, "id": "doc:1", "rev": "1-a"})
         if request.method == "GET":
