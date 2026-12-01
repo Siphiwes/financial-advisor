@@ -1,13 +1,58 @@
 """Transactional email delivery using an explicitly configured SMTP relay."""
 
+import ipaddress
 import logging
 import smtplib
 import ssl
+from urllib.parse import urlsplit
 from email.message import EmailMessage
 
 from app.core.config import get_setting
 
 logger = logging.getLogger(__name__)
+
+def get_account_action_base_url() -> str:
+    """Validate the base URL used in account verification and recovery emails.
+
+    HTTPS is mandatory except for loopback URLs when APP_ENV=development.
+    """
+    raw_url = (get_setting("APP_PUBLIC_URL") or "").strip().rstrip("/")
+    if not raw_url:
+        raise EmailConfigurationError("APP_PUBLIC_URL is not configured.")
+
+    try:
+        parsed = urlsplit(raw_url)
+        hostname = parsed.hostname
+        parsed.port  # Validate malformed port values.
+    except ValueError as exc:
+        raise EmailConfigurationError("APP_PUBLIC_URL is invalid.") from exc
+
+    if (
+        not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise EmailConfigurationError("APP_PUBLIC_URL is invalid.")
+
+    if parsed.scheme == "https":
+        return raw_url
+
+    environment = (get_setting("APP_ENV", "production") or "production").strip().casefold()
+    is_loopback = hostname.casefold() == "localhost"
+    try:
+        is_loopback = is_loopback or ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        pass
+
+    if parsed.scheme == "http" and environment == "development" and is_loopback:
+        return raw_url
+
+    raise EmailConfigurationError(
+        "APP_PUBLIC_URL must use HTTPS, except for loopback URLs in development."
+    )
+
 
 
 class EmailConfigurationError(ValueError):
