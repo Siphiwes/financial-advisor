@@ -29,7 +29,11 @@ def test_https_public_url_is_allowed_in_production(monkeypatch) -> None:
 )
 def test_loopback_http_url_is_allowed_only_in_development(monkeypatch, url: str) -> None:
     settings = {"APP_ENV": "development", "APP_PUBLIC_URL": url}
-    monkeypatch.setattr(email, "get_setting", lambda name, default=None: settings.get(name, default))
+    monkeypatch.setattr(
+        email,
+        "get_setting",
+        lambda name, default=None: settings.get(name, default),
+    )
 
     assert email.get_account_action_base_url() == url
 
