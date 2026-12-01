@@ -75,7 +75,7 @@
         </div>
         <div class="workspace-meta">
           <span id="finance-gate" class="status-pill status-warning">Financial data locked</span>
-          <span class="muted small">FNB South Africa</span>
+          <span class="muted small">Bank</span>
         </div>
       </div>
 
@@ -85,7 +85,7 @@
         <button type="button" class="tab active" data-view="dashboard-view">Overview</button>
         <button type="button" class="tab" data-view="accounts-view">Accounts</button>
         <button type="button" class="tab" data-view="transactions-view">Transactions</button>
-        <button type="button" class="tab" data-view="imports-view">FNB import</button>
+        <button type="button" class="tab" data-view="imports-view">Statements import</button>
         <button type="button" class="tab" data-view="budgets-view">Budgets</button>
         <button type="button" class="tab" data-view="goals-view">Goals</button>
         <button type="button" class="tab" data-view="debts-view">Debts</button>
@@ -141,7 +141,7 @@
         <div class="section-heading"><div><h2>Financial accounts</h2><p class="muted">Link account metadata only. Never enter online banking credentials.</p></div><button id="refresh-accounts" class="button button-secondary" type="button">Refresh</button></div>
         <div id="accounts-lock" class="notice notice-warning hidden">Account storage is currently disabled.</div>
         <form id="account-form" class="panel form-grid">
-          <h3 class="span-all">Add an FNB account</h3>
+          <h3 class="span-all">Add Bank account</h3>
           <div><label for="account-name">Display name</label><input id="account-name" required maxlength="80" placeholder="Name shown in your workspace"></div>
           <div><label for="account-type">Account type</label><select id="account-type"><option value="cheque">Cheque</option><option value="savings">Savings</option><option value="credit_card">Credit card</option><option value="investment">Investment</option><option value="loan">Loan</option><option value="other">Other</option></select></div>
           <div><label for="account-currency">Currency</label><input id="account-currency" value="ZAR" maxlength="3" pattern="[A-Z]{3}" required></div>
@@ -180,11 +180,11 @@
       </section>
 
       <section id="imports-view" class="view hidden">
-        <div class="section-heading"><div><h2>FNB statement import</h2><p class="muted">Upload your FNB PDF statement. CSV exports are also supported.</p></div><span class="status-pill">20 MB maximum</span></div>
+        <div class="section-heading"><div><h2>Statement import</h2><p class="muted">Upload your bank PDF statement. CSV exports are also supported.</p></div><span class="status-pill">20 MB maximum</span></div>
         <div class="notice">The preview reads the selected file in memory and does not save transactions. The original statement file is not stored by this application.</div>
         <form id="import-form" class="panel">
-          <label for="fnb-file">FNB statement (PDF preferred, CSV also supported)</label>
-          <input id="fnb-file" type="file" accept=".pdf,application/pdf,.csv,text/csv" required>
+          <label for="Bank-file">Bank statement (PDF preferred, CSV also supported)</label>
+          <input id="Bank-file" type="file" accept=".pdf,application/pdf,.csv,text/csv" required>
           <div class="form-actions"><button class="button button-primary" type="submit">Preview statement</button><span id="import-message" class="form-message" role="status"></span></div>
         </form>
         <section id="import-preview" class="panel hidden">
@@ -192,7 +192,7 @@
           <div id="import-transactions" class="table-wrap"></div>
           <div id="pdf-preview-notice" class="notice hidden">Review the extracted dates, descriptions and signed amounts before confirming the import. The original statement file is not retained.</div>
           <form id="import-confirm-form" class="confirm-import">
-            <label for="import-account">Import into account</label><select id="import-account" required><option value="">Select matching FNB account</option></select>
+            <label for="import-account">Import into account</label><select id="import-account" required><option value="">Select matching Bank account</option></select>
             <label class="checkbox-row"><input id="import-consent" type="checkbox" required> I confirm that this is my statement and authorise its transactions to be saved to my account.</label>
             <button id="confirm-import-button" class="button button-primary" type="submit" disabled>Confirm import</button>
             <p id="confirm-import-message" class="form-message" role="status"></p>
@@ -201,7 +201,7 @@
         </section>
         <article class="panel privacy-card">
           <div class="panel-heading">
-            <div><h3>Import history</h3><p class="muted">Confirmed FNB statement imports for this account</p></div>
+            <div><h3>Import history</h3><p class="muted">Confirmed Bank statement imports for this account</p></div>
             <button id="refresh-import-history" class="button button-secondary" type="button">Refresh</button>
           </div>
           <div id="import-history-list" class="empty-state">Import history is available after financial data storage is enabled.</div>
