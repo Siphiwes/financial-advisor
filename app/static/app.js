@@ -17,10 +17,11 @@
   const $ = (id) => document.getElementById(id);
 
   class ApiError extends Error {
-    constructor(status, detail, diagnostic) {
+    constructor(status, detail, diagnostic, responseDetail) {
       super(detail || "The request could not be completed.");
       this.status = status;
       this.diagnostic = diagnostic || null;
+      this.responseDetail = responseDetail;
     }
   }
 
@@ -111,7 +112,7 @@
         messageText = "Problem found on Server connection. Issue caused by API " +
           (settings.method || "GET") + " " + path + ". " + messageText;
       }
-      throw new ApiError(response.status, messageText, diagnostic);
+      throw new ApiError(response.status, messageText, diagnostic, detail);
     }
     return payload;
   }
@@ -1016,15 +1017,21 @@
     }
     const value = (index, fallback) =>
       results[index].status === "fulfilled" ? results[index].value : fallback;
-    const failed = results
-      .map((result, index) => result.status === "rejected" ? index : -1)
-      .filter((index) => index >= 0);
+    const isFinancialDataGateError = (error) =>
+      error instanceof ApiError &&
+      error.status === 503 &&
+      typeof error.responseDetail === "string" &&
+      /financial data storage is disabled/i.test(error.responseDetail);
     const gateDisabled = results.some((result) =>
-      result.status === "rejected" &&
-      result.reason instanceof ApiError &&
-      result.reason.status === 503 &&
-      /financial data storage is disabled/i.test(result.reason.message)
+      result.status === "rejected" && isFinancialDataGateError(result.reason)
     );
+    const failed = results
+      .map((result, index) =>
+        result.status === "rejected" && !isFinancialDataGateError(result.reason)
+          ? index
+          : -1
+      )
+      .filter((index) => index >= 0);
 
     setGate(!gateDisabled);
     state.accounts = value(0, []);

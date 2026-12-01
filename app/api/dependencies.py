@@ -1,8 +1,9 @@
 """Shared request dependencies for authenticated API operations."""
 
 import logging
+from ipaddress import ip_address
 from typing import Annotated
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -18,6 +19,24 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 ACCESS_TOKEN_COOKIE = "finance_access_token"
+
+
+def _is_loopback_http_origin(origin: SplitResult) -> bool:
+    """Allow insecure cookie-authenticated requests only from local development."""
+    if origin.scheme != "http":
+        return False
+    try:
+        hostname = origin.hostname
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    if hostname.casefold() == "localhost":
+        return True
+    try:
+        return ip_address(hostname).is_loopback
+    except ValueError:
+        return False
 
 
 def _load_authenticated_user(
@@ -96,7 +115,7 @@ def _request_token(
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = urlsplit(request.headers.get("origin") or "")
         if (
-            origin.scheme != "https"
+            (origin.scheme != "https" and not _is_loopback_http_origin(origin))
             or origin.netloc != request.url.netloc
             or origin.path not in {"", "/"}
             or origin.query
