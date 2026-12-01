@@ -50,3 +50,23 @@ def test_cloudant_round_trip_returns_success(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json()["checks"] == {"create": True, "read": True, "delete": True}
+
+def test_classifies_only_the_financial_storage_gate() -> None:
+    from app.services.diagnostics import classify_diagnostic_event
+
+    gate = classify_diagnostic_event({
+        "status_code": 503,
+        "exception_type": "RuntimeError",
+        "path": "/api/v1/budgets/progress",
+        "message": "Financial data storage is disabled until release safeguards are completed.",
+    })
+    assert gate["classification"] == "feature_gate"
+    assert "intentionally disabled" in gate["classification_message"]
+
+    fault = classify_diagnostic_event({
+        "status_code": 503,
+        "exception_type": "RuntimeError",
+        "path": "/api/v1/budgets/progress",
+        "message": "Database connection failed.",
+    })
+    assert fault["classification"] == "application_fault"
