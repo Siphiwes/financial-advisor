@@ -23,7 +23,7 @@ def get_account_action_base_url() -> str:
     try:
         parsed = urlsplit(raw_url)
         hostname = parsed.hostname
-        parsed.port  # Validate malformed port values.
+        _ = parsed.port  # Validate malformed port values.
     except ValueError as exc:
         raise EmailConfigurationError("APP_PUBLIC_URL is invalid.") from exc
 
