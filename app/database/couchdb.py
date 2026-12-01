@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
+import json
 import re
+from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -166,8 +167,6 @@ class CouchDBClient:
                 continue
             value = parameters[source]
             if source in {"start_key", "end_key"}:
-                import json
-
                 value = json.dumps(value, ensure_ascii=False)
             elif isinstance(value, bool):
                 value = str(value).lower()
