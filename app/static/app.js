@@ -1327,7 +1327,15 @@
   $("import-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const file = $("fnb-file").files[0];
-    if (!file) return;
+    state.selectedFile = null;
+    state.importPreview = null;
+    $("import-preview").classList.add("hidden");
+    $("import-confirm-form").reset();
+    message("confirm-import-message", "");
+    updateImportConfirmState();
+    if (!file) {
+      message("import-message", "Select an FNB PDF or CSV statement.", "error"); return;
+    }
     if (file.size > 20 * 1024 * 1024) {
       message("import-message", "The file exceeds the 20 MB limit.", "error"); return;
     }
@@ -1336,10 +1344,6 @@
       message("import-message", "Select an FNB PDF or CSV statement.", "error"); return;
     }
     state.selectedFile = file;
-    state.importPreview = null;
-    $("import-preview").classList.add("hidden");
-    $("import-confirm-form").reset();
-    updateImportConfirmState();
     const form = new FormData(); form.append("file", file);
     const submitButton = event.currentTarget.querySelector('button[type="submit"]');
     submitButton.disabled = true;
@@ -1377,7 +1381,7 @@
       const extension = state.selectedFile.name.toLowerCase().split(".").pop();
       const confirmPath = extension === "pdf" ? "/imports/fnb/pdf/confirm" : "/imports/fnb/csv/confirm";
       const result = await api(confirmPath, { method: "POST", body: form });
-      message("confirm-import-message",
+      message("import-message",
         result.message + " Imported: " + result.imported_count + ". Duplicates: " + result.duplicate_count,
         "success");
       state.selectedFile = null;
