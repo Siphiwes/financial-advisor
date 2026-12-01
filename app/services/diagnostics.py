@@ -67,6 +67,33 @@ def write_diagnostic_event(
         )
 
 
+FINANCIAL_STORAGE_GATE_MESSAGE = (
+    "Financial data storage is disabled until release safeguards are completed."
+)
+
+
+def classify_diagnostic_event(item: dict) -> dict[str, str]:
+    """Identify the known financial-storage gate without mislabeling other 503s."""
+    if (
+        item.get("status_code") == 503
+        and item.get("exception_type") == "RuntimeError"
+        and item.get("message") == FINANCIAL_STORAGE_GATE_MESSAGE
+        and str(item.get("path", "")).startswith("/api/v1/")
+    ):
+        return {
+            "classification": "feature_gate",
+            "classification_message": (
+                "Financial storage is intentionally disabled until release safeguards "
+                "are completed. This request was blocked by that setting; it does not "
+                "by itself indicate an application fault."
+            ),
+        }
+    return {
+        "classification": "application_fault",
+        "classification_message": "An application or service error needs investigation.",
+    }
+
+
 def list_diagnostic_events(user_id: str, limit: int = 50) -> list[dict]:
     """Return recent diagnostics for the authenticated user only."""
     client = get_cloudant_client()
@@ -86,6 +113,7 @@ def list_diagnostic_events(user_id: str, limit: int = 50) -> list[dict]:
             "path": item.get("path"),
             "status_code": item.get("status_code"),
             "exception_type": item.get("exception_type"),
+            **classify_diagnostic_event(item),
             "message": item.get("message"),
             "stack_trace": item.get("stack_trace"),
         }
