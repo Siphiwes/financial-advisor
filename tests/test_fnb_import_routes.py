@@ -60,6 +60,14 @@ def test_fnb_confirmation_stays_disabled_by_default(monkeypatch) -> None:
         app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 503
+    payload = response.json()
+    assert (
+        "Financial data storage is disabled until release safeguards are completed."
+        in payload["detail"]
+    )
+    assert payload["error"]["category"] == "server_error"
+    assert "account_id" not in str(payload)
+    assert "statement.csv" not in str(payload)
 
 
 def test_fnb_csv_preview_returns_parse_errors_to_the_user(monkeypatch) -> None:

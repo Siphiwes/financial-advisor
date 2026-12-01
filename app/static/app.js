@@ -18,10 +18,11 @@
   const $ = (id) => document.getElementById(id);
 
   class ApiError extends Error {
-    constructor(status, detail, diagnostic) {
+    constructor(status, detail, diagnostic, responseDetail) {
       super(detail || "The request could not be completed.");
       this.status = status;
       this.diagnostic = diagnostic || null;
+      this.responseDetail = responseDetail || null;
     }
   }
 
@@ -102,7 +103,7 @@
         messageText = "Problem found on Server connection. Issue caused by API " +
           (settings.method || "GET") + " " + path + ". " + messageText;
       }
-      throw new ApiError(response.status, messageText, diagnostic);
+      throw new ApiError(response.status, messageText, diagnostic, detail);
     }
     return payload;
   }
@@ -145,7 +146,12 @@
     state.financeEnabled = enabled;
     $("finance-gate").textContent = enabled ? "Financial storage enabled" : "Financial data locked";
     $("finance-gate").className = "status-pill " + (enabled ? "status-success" : "status-warning");
-    $("finance-lock-notice").classList.add("hidden");
+    const lockNotice = $("finance-lock-notice");
+    lockNotice.textContent = enabled
+      ? ""
+      : "Financial data storage is disabled until release safeguards are completed. Finance features are intentionally unavailable.";
+    lockNotice.classList.toggle("hidden", enabled);
+    lockNotice.setAttribute("aria-hidden", String(enabled));
     ["accounts-lock","transactions-lock","budgets-lock","goals-lock","categories-lock","debts-lock"]
       .forEach((id) => $(id).classList.toggle("hidden", enabled));
     $("storage-overview-status").textContent = enabled ? "Storage enabled" : "Storage disabled";
@@ -1035,15 +1041,19 @@
     }
     const value = (index, fallback) =>
       results[index].status === "fulfilled" ? results[index].value : fallback;
-    const failed = results
-      .map((result, index) => result.status === "rejected" ? index : -1)
-      .filter((index) => index >= 0);
-    const gateDisabled = results.some((result) =>
+    const isFinancialGateError = (result) =>
       result.status === "rejected" &&
       result.reason instanceof ApiError &&
       result.reason.status === 503 &&
-      /financial data storage is disabled/i.test(result.reason.message)
-    );
+      /financial data storage is disabled/i.test(
+        result.reason.responseDetail || result.reason.message
+      );
+    const gateDisabled = results.some(isFinancialGateError);
+    const failed = results
+      .map((result, index) =>
+        result.status === "rejected" && !isFinancialGateError(result) ? index : -1
+      )
+      .filter((index) => index >= 0);
 
     setGate(!gateDisabled);
     state.accounts = value(0, []);
