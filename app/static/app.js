@@ -1646,6 +1646,18 @@
     }
   });
 
+  const passwordToggle = $("toggle-password");
+  if (passwordToggle) {
+    passwordToggle.addEventListener("click", () => {
+      const passwordInput = $("password");
+      const showing = passwordInput.type === "password";
+      passwordInput.type = showing ? "text" : "password";
+      passwordToggle.textContent = showing ? "Hide" : "Show";
+      passwordToggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+      passwordToggle.setAttribute("aria-pressed", String(showing));
+    });
+  }
+
   processAccountLink();
 
   async function restoreSession() {
