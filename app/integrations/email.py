@@ -4,12 +4,13 @@ import ipaddress
 import logging
 import smtplib
 import ssl
-from urllib.parse import urlsplit
 from email.message import EmailMessage
+from urllib.parse import urlsplit
 
 from app.core.config import get_setting
 
 logger = logging.getLogger(__name__)
+
 
 def get_account_action_base_url() -> str:
     """Validate the base URL used in account verification and recovery emails.
@@ -52,7 +53,6 @@ def get_account_action_base_url() -> str:
     raise EmailConfigurationError(
         "APP_PUBLIC_URL must use HTTPS, except for loopback URLs in development."
     )
-
 
 
 class EmailConfigurationError(ValueError):
