@@ -1488,7 +1488,7 @@
     try {
       const records = await api("/api/v1/diagnostics?limit=50");
       if (!records.length) {
-        target.append(el("p", "No application errors have been recorded.", "empty-state"));
+        target.append(el("p", "No recent diagnostics have been recorded.", "empty-state"));
         return;
       }
       records.forEach((record) => {
@@ -1506,6 +1506,7 @@
         card.append(top);
         if (isFeatureGate) {
           card.append(el("p", record.classification_message || "Financial storage is intentionally disabled until release safeguards are completed.", "notice notice-warning"));
+          card.append(el("p", "Reference: " + (record.diagnostic_id || "Not available"), "muted small"));
           card.append(el("p", record.message || "Financial data storage is disabled until release safeguards are completed.", "muted small"));
         } else {
           card.append(el("p", record.message || "No additional error message.", "muted small"));
