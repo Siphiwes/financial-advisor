@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10243a">
-  <title>Financial Advisor</title>
+  <meta name="theme-color" content="#0a192f">
+  <title>Financial Advisor | Personal Finance Workspace</title>
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/app.js" defer></script>
 </head>
@@ -25,8 +25,8 @@
       <div class="login-copy">
         <div class="login-brandline"><span class="login-brand-icon">FA</span><span>FINANCIAL ADVISOR</span></div>
         <p class="eyebrow">PERSONAL FINANCE, IN ONE PLACE</p>
-        <h1>Your money, clearer.</h1>
-        <p class="login-intro">One private workspace for your accounts, spending, budgets and financial goals, built around your verified financial data.</p>
+        <h1>Make confident decisions with a clearer view of your finances.</h1>
+        <p class="login-intro">One private workspace for your accounts, spending, budgets, debts and financial goals, built around the financial records you choose to save.</p>
         <div class="login-benefits">
           <div><span class="benefit-icon">01</span><span><strong>See the full picture</strong><small>Bring your financial activity into one place.</small></span></div>
           <div><span class="benefit-icon">02</span><span><strong>Stay in control</strong><small>Review transactions before anything is saved.</small></span></div>
@@ -50,7 +50,7 @@
           <p class="small account-switch">Don't have an account? <button id="show-register" class="text-button" type="button">Create account</button></p>
         </div>
         <form id="register-panel" class="panel login-panel auth-card hidden">
-          <div class="auth-heading"><p class="eyebrow">PRIVATE ACCOUNT ACCESS</p><h2>Create your account</h2><p class="muted">Set up your personal finance workspace.</p></div>
+          <div class="auth-heading"><p class="eyebrow">PRIVATE ACCOUNT ACCESS</p><h2>Create your account</h2><p class="muted">Create your private workspace. An invitation code is required for registration.</p></div>
           <label for="register-email">Email address</label>
           <input id="register-email" type="email" autocomplete="username" placeholder="you@example.com" required>
           <label for="register-password">Password</label>
@@ -95,6 +95,7 @@
 
       <section id="dashboard-view" class="view">
         <div id="finance-lock-notice" class="notice notice-warning hidden" aria-hidden="true"></div>
+        <p class="overview-intro">A consolidated view of your recorded financial activity. Figures appear when your own accounts and transactions are available.</p>
         <article class="panel storage-overview">
           <div class="panel-heading"><div><h2>Workspace storage</h2><p class="muted">All personal finance modules use your secured Cloudant storage.</p></div><span id="storage-overview-status" class="status-pill status-warning">Checking</span></div>
           <div id="storage-status-list" class="storage-status-grid"></div>
